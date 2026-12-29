@@ -105,7 +105,7 @@ jobs:
           fi
           python3 "$GITHUB_WORKSPACE/port/patch_vold_gk_aidl.py" system/vold/Decrypt.cpp
           sed -i 's/IBootControl::getService()/IBootControl::tryGetService()/g' system/vold/Checkpoint.cpp
-          sed -i 's/gr_blit(finalImage->GetResource(), 0, 0, mRenderW, mRenderH,/gr_blit(finalImage->GetResource(), 0, 0, finalImage->GetWidth(), finalImage->GetHeight(),/g' bootable/recovery/gui/battery.cpp
+          python3 "$GITHUB_WORKSPACE/port/patch_recovery_fixes.py" bootable/recovery
 
           # Free .repo object caches before compilation
           rm -rf "$WORKDIR/fox-sync"

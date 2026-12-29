@@ -20,6 +20,8 @@
    - 将 `OF_SCREEN_H` 调整为 `2400`（适配 1260×2800 屏幕等比 1.1667x 缩放）、补齐状态栏安全边距，启用 `TW_USE_LEGACY_BATTERY_SERVICES := true`，并修复 `bootable/recovery/gui/battery.cpp` 中 `gr_blit` 宽高不匹配导致右上角电池图标撕裂/破碎的问题。
 5. **完整分区备份支持（`twrp.flags`）**：
    - 补全 `system/etc/twrp.flags`，支持在备份页面勾选 `persist`、`persist_image`、联发科基带/IMEI 分区（`nvram`、`nvdata`、`nvcfg`、`protect1`/`protect2`、`proinfo`）、`modem`、`tee`、`boot`、`init_boot`、`vendor_boot`、`dtbo`、`vbmeta`、`logo`、`seccfg` 等，并在解密完成后自动卸载 `/mnt/vendor/persist` 以便随时备份 `persist`。
+6. **KernelSU 模块管理与 ORS 管道死锁修复（[patch_recovery_fixes.py](patch_recovery_fixes.py)）**：
+   - 修复 `gui.cpp` 中 `tw_busy != 0` 拒绝 ORS 命令时未重置 `orsout = NULL` 导致后续全部 `twrp xset` 永久阻塞的死锁问题，放行 `xset`，并调整 `ors_command_done()` 在关闭旧输出管道前先重建 FIFO 避免连续 `twrp xset` 竞态卡死；同时为 `rmmanager.xml` 的 `ksud -V` 增加 3 秒超时与 `/data/adb/ksud` 回退。
 
 ## 仓库结构
 

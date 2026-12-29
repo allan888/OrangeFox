@@ -52,7 +52,7 @@ if ! grep -qF '<private/android_filesystem_config.h>' "$pm"; then
 fi
 python3 "$here/patch_vold_gk_aidl.py" system/vold/Decrypt.cpp
 sed -i 's/IBootControl::getService()/IBootControl::tryGetService()/g' system/vold/Checkpoint.cpp
-sed -i 's/gr_blit(finalImage->GetResource(), 0, 0, mRenderW, mRenderH,/gr_blit(finalImage->GetResource(), 0, 0, finalImage->GetWidth(), finalImage->GetHeight(),/g' bootable/recovery/gui/battery.cpp
+python3 "$here/patch_recovery_fixes.py" bootable/recovery
 python3 "$here/port.py"
 python3 "$here/roundtrip.py" system/tools/mkbootimg/mkbootimg.py
 tree=device/vivo/PD2339
