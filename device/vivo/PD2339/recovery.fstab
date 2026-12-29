@@ -1,0 +1,5 @@
+# Android fstab v2 for PD2339 recovery (parsed by libfs_mgr/BCB and OrangeFox)
+/dev/block/by-name/misc         /misc         emmc defaults defaults
+/dev/block/by-name/boot         /boot         emmc defaults first_stage_mount,nofail,slotselect
+/dev/block/by-name/init_boot    /init_boot    emmc defaults first_stage_mount,nofail,slotselect
+/dev/block/by-name/vendor_boot  /vendor_boot  emmc defaults first_stage_mount,nofail,slotselect

@@ -1,0 +1,16 @@
+# Large local backups, stock dumps, and build outputs
+backup-*/
+pre-v2-*/
+out/
+stock/
+sync/
+touch-test/
+vendor-reference/
+__pycache__/
+*.pyc
+*.img
+*.img.sha256
+*.zip
+*.zip.md5
+*.log
+*.lock

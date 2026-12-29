@@ -1,0 +1,39 @@
+on boot
+    start pd2339_touch
+
+service pd2339_touch /system/bin/vts_app_recovery --start
+    setenv LD_LIBRARY_PATH /vendor/lib64/vts-runtime:/vendor/lib64:/system/lib64
+    user root
+    group root system input
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on property:vendor.vivo.touch.atmode_main=0
+    start pd2339_update
+    start pd2339_panel
+    start pd2339_props
+
+service pd2339_update /system/bin/vts_app_recovery --update
+    setenv LD_LIBRARY_PATH /vendor/lib64/vts-runtime:/vendor/lib64:/system/lib64
+    user root
+    group root system input
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service pd2339_panel /system/bin/vts_app_recovery --addpanel
+    setenv LD_LIBRARY_PATH /vendor/lib64/vts-runtime:/vendor/lib64:/system/lib64
+    user root
+    group root system input
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service pd2339_props /system/bin/vts_app_recovery --property-set
+    setenv LD_LIBRARY_PATH /vendor/lib64/vts-runtime:/vendor/lib64:/system/lib64
+    user root
+    group root system input
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0

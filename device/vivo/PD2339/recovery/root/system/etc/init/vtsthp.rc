@@ -1,0 +1,11 @@
+on property:vendor.vivo.touch.support.vtsthp_recovery0=1
+    chmod 0664 /dev/vts_thp0
+    start vtsthpServiceRecovery0
+
+service vtsthpServiceRecovery0 /vendor/bin/vtsthp --thp 0
+    setenv LD_LIBRARY_PATH /vendor/lib64/vts-runtime:/vendor/lib64:/system/lib64
+    class core
+    user root
+    group system input
+    disabled
+    seclabel u:r:recovery:s0

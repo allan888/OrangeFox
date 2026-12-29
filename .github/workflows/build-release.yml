@@ -1,0 +1,187 @@
+name: Build & Release OrangeFox (PD2339)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build OrangeFox R12.0 for iQOO Neo9 Pro (PD2339)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Free disk space
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost \
+            /usr/local/graalvm \
+            /usr/local/.ghcup
+          sudo apt-get clean
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: port
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio curl flex g++-multilib gcc-multilib \
+            git gnupg gperf lib32ncurses5-dev lib32readline-dev lib32z1-dev \
+            liblz4-tool libncurses5 libncurses5-dev libssl-dev libxml2 \
+            libxml2-utils lzop patch python-is-python3 python3-lz4 rsync \
+            schedtool squashfs-tools xsltproc zip zlib1g-dev
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global color.ui false
+
+      - name: Sync TWRP 12.1 manifest and OrangeFox fox_12.1 sources
+        run: |
+          set -eo pipefail
+          # Pick the mount with the most free space
+          ROOT_AVAIL=$(df --output=avail / | tail -n1)
+          MNT_AVAIL=$(df --output=avail /mnt 2>/dev/null | tail -n1 || echo 0)
+          if [ "$MNT_AVAIL" -gt "$ROOT_AVAIL" ]; then
+            sudo mkdir -p /mnt/fox && sudo chown -R "$USER:$USER" /mnt/fox
+            WORKDIR=/mnt/fox
+          else
+            mkdir -p "$HOME/fox"
+            WORKDIR="$HOME/fox"
+          fi
+          echo "WORKDIR=$WORKDIR" >> "$GITHUB_ENV"
+
+          mkdir -p "$WORKDIR/src"
+          cd "$WORKDIR/src"
+          repo init --depth=1 \
+            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
+            -b twrp-12.1
+          repo sync -c -j"$(nproc)" --no-clone-bundle --no-tags --force-sync
+
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$WORKDIR/fox-sync"
+
+          apply_fox_patch() {
+            local patchfile="$WORKDIR/patch-$2.diff"
+            sed 's/\r$//' "$WORKDIR/fox-sync/patches/patch-$2-fox_12.1.diff" > "$patchfile"
+            patch --batch --forward -d "$1" -p1 < "$patchfile"
+          }
+          apply_fox_patch build manifest
+          apply_fox_patch system system
+          apply_fox_patch vendor/twrp vendor-twrp
+
+          install_fox_project() {
+            local target=$1 url="https://gitlab.com/OrangeFox/$2.git" branch=$3
+            rm -rf "$target"
+            mkdir -p "$(dirname "$target")"
+            git clone --depth=1 -b "$branch" "$url" "$target"
+          }
+          install_fox_project system/update_engine system/update_engine fox_12.1
+          install_fox_project system/vold system/vold fox_12.1
+          install_fox_project external/zstd external/zstd fox_12.1
+          install_fox_project bootable/recovery bootable/Recovery fox_12.1
+          install_fox_project vendor/recovery vendor/recovery main
+
+          # Apply PD2339 recovery & vold patches
+          pm=bootable/recovery/partitionmanager.cpp
+          if ! grep -qF '<private/android_filesystem_config.h>' "$pm"; then
+            sed -i '/^#include <stdio.h>/a #include <private/android_filesystem_config.h>' "$pm"
+          fi
+          python3 "$GITHUB_WORKSPACE/port/patch_vold_gk_aidl.py" system/vold/Decrypt.cpp
+          sed -i 's/IBootControl::getService()/IBootControl::tryGetService()/g' system/vold/Checkpoint.cpp
+
+          # Free .repo object caches before compilation
+          rm -rf "$WORKDIR/fox-sync"
+          df -h
+
+      - name: Copy PD2339 device tree and build OrangeFox
+        run: |
+          set -eo pipefail
+          cd "$WORKDIR/src"
+          tree=device/vivo/PD2339
+          mkdir -p "$tree"
+          rsync -rt "$GITHUB_WORKSPACE/port/$tree/" "$tree/"
+          sed -i 's/\r$//' \
+            "$tree/vendorsetup.sh" \
+            "$tree/recovery.fstab" \
+            "$tree/recovery/root/init.recovery.mt6989.rc" \
+            "$tree/recovery/root/init.recovery.touch.rc" \
+            "$tree/recovery/root/system/etc/init/vtsthp.rc" \
+            "$tree/recovery/root/system/bin/prepdecrypt.sh"
+          chmod 755 \
+            "$tree/recovery/root/system/bin/vts_app_recovery" \
+            "$tree/recovery/root/vendor/bin/vtsthp" \
+            "$tree/recovery/root/system/bin/prepdecrypt.sh"
+
+          export LC_ALL=C ALLOW_MISSING_DEPENDENCIES=true
+          set +e
+          set +o pipefail
+          source build/envsetup.sh
+          source "$tree/vendorsetup.sh"
+          lunch twrp_PD2339-eng || exit 1
+          m -j"$(nproc)" adbd vendorbootimage || exit 1
+          set -eo pipefail
+
+          OUT_REL="$GITHUB_WORKSPACE/release_out"
+          mkdir -p "$OUT_REL"
+          PRODUCT_OUT="$WORKDIR/src/out/target/product/PD2339"
+          cp "$PRODUCT_OUT"/OrangeFox-*.zip "$OUT_REL/" || true
+          cp "$PRODUCT_OUT"/OrangeFox-*.zip.md5 "$OUT_REL/" || true
+          cp "$PRODUCT_OUT"/OrangeFox-*.img "$OUT_REL/" || true
+          cp "$PRODUCT_OUT"/OrangeFox-*.img.md5 "$OUT_REL/" || true
+          FRAG="$PRODUCT_OUT/obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4"
+          cp "$FRAG" "$OUT_REL/PD2339-OrangeFox-recovery.cpio.lz4"
+
+          # Optional: if STOCK_VENDOR_BOOT_URL secret is configured, also repack a ready-to-flash 128 MiB vendor_boot.img
+          if [ -n "${STOCK_VENDOR_BOOT_URL:-}" ]; then
+            echo "STOCK_VENDOR_BOOT_URL provided, repacking full vendor_boot.img..."
+            curl -fsSL "$STOCK_VENDOR_BOOT_URL" -o "$WORKDIR/stock_vendor_boot.img"
+            python3 "$GITHUB_WORKSPACE/port/scripts/repack_vendor_boot.py" \
+              --stock-vendor-boot "$WORKDIR/stock_vendor_boot.img" \
+              --recovery-fragment "$FRAG" \
+              --mkbootimg "$WORKDIR/src/system/tools/mkbootimg/mkbootimg.py" \
+              --avbtool "$WORKDIR/src/out/host/linux-x86/bin/avbtool" \
+              --key "$WORKDIR/src/external/avb/test/data/testkey_rsa4096.pem" \
+              --output "$OUT_REL/PD2339-OrangeFox-vendor_boot.img"
+          fi
+
+          (cd "$OUT_REL" && sha256sum * > SHA256SUMS.txt)
+          ls -lh "$OUT_REL"
+          echo "RELEASE_TAG=PD2339-$(date -u +%Y%m%d)-r${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+        env:
+          STOCK_VENDOR_BOOT_URL: ${{ secrets.STOCK_VENDOR_BOOT_URL }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: OrangeFox R12.0 PD2339 (${{ env.RELEASE_TAG }})
+          body: |
+            Automated OrangeFox R12.0 Alpha build for **iQOO Neo9 Pro (PD2339 / MT6989)**.
+
+            - Commit: `${{ github.sha }}`
+            - Touch: stock `libc++.so` (`vts-runtime`), `ro.vendor.vivo.product.model=PD2339`, `vts_app_recovery --update`, `vtsthpServiceRecovery0`
+            - Decryption: Android 16 FBE v2 + metadata encryption via Trustonic MobiCore + KeyMint 3.0 + AIDL Gatekeeper + `install_keyring`
+            - Reboot/BCB: AOSP fstab v2 `/misc` support
+
+            ### How to repack with your stock `vendor_boot.img`
+            If `PD2339-OrangeFox-vendor_boot.img` is not attached (no `STOCK_VENDOR_BOOT_URL` secret set), download `PD2339-OrangeFox-recovery.cpio.lz4` and repack it with your device's stock `vendor_boot` partition using `scripts/repack_vendor_boot.py` so the stock platform ramdisk (kernel modules) and DTB are preserved.
+          files: |
+            release_out/*
+          generate_release_notes: true
