@@ -105,6 +105,7 @@ jobs:
           fi
           python3 "$GITHUB_WORKSPACE/port/patch_vold_gk_aidl.py" system/vold/Decrypt.cpp
           sed -i 's/IBootControl::getService()/IBootControl::tryGetService()/g' system/vold/Checkpoint.cpp
+          sed -i 's/gr_blit(finalImage->GetResource(), 0, 0, mRenderW, mRenderH,/gr_blit(finalImage->GetResource(), 0, 0, finalImage->GetWidth(), finalImage->GetHeight(),/g' bootable/recovery/gui/battery.cpp
 
           # Free .repo object caches before compilation
           rm -rf "$WORKDIR/fox-sync"
@@ -120,6 +121,7 @@ jobs:
           sed -i 's/\r$//' \
             "$tree/vendorsetup.sh" \
             "$tree/recovery.fstab" \
+            "$tree/recovery/root/system/etc/twrp.flags" \
             "$tree/recovery/root/init.recovery.mt6989.rc" \
             "$tree/recovery/root/init.recovery.touch.rc" \
             "$tree/recovery/root/system/etc/init/vtsthp.rc" \
@@ -179,6 +181,8 @@ jobs:
             - Touch: stock `libc++.so` (`vts-runtime`), `ro.vendor.vivo.product.model=PD2339`, `vts_app_recovery --update`, `vtsthpServiceRecovery0`
             - Decryption: Android 16 FBE v2 + metadata encryption via Trustonic MobiCore + KeyMint 3.0 + AIDL Gatekeeper + `install_keyring`
             - Reboot/BCB: AOSP fstab v2 `/misc` support
+            - UI & Locale: Simplified Chinese (`zh_CN`) default with MiSans font, uniform 1260×2800 (`OF_SCREEN_H=2400`) scaling & fixed statusbar battery icon blitting
+            - Backup partitions: added `twrp.flags` for `persist`, MTK baseband/IMEI (`nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, `proinfo`), `modem`, `tee`, `boot`, `init_boot`, `vendor_boot`, `dtbo`, `vbmeta`, `logo`, `seccfg`
 
             ### How to repack with your stock `vendor_boot.img`
             If `PD2339-OrangeFox-vendor_boot.img` is not attached (no `STOCK_VENDOR_BOOT_URL` secret set), download `PD2339-OrangeFox-recovery.cpio.lz4` and repack it with your device's stock `vendor_boot` partition using `scripts/repack_vendor_boot.py` so the stock platform ramdisk (kernel modules) and DTB are preserved.

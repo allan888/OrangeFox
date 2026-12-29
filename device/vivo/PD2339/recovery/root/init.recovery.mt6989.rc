@@ -84,6 +84,13 @@ service vendor.gatekeeper-default /vendor_dec/bin/hw/android.hardware.gatekeeper
     disabled
     seclabel u:r:recovery:s0
 
+on property:twrp.decrypt.done=true
+    stop vendor.keymint-trustonic
+    stop vendor.gatekeeper-default
+    stop mobicore
+    umount /mnt/vendor/persist
+    umount /vendor_dec
+
 on property:twrp.all.users.decrypted=true
     stop vendor.keymint-trustonic
     stop vendor.gatekeeper-default

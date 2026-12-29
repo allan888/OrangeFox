@@ -52,12 +52,16 @@ if ! grep -qF '<private/android_filesystem_config.h>' "$pm"; then
 fi
 python3 "$here/patch_vold_gk_aidl.py" system/vold/Decrypt.cpp
 sed -i 's/IBootControl::getService()/IBootControl::tryGetService()/g' system/vold/Checkpoint.cpp
+sed -i 's/gr_blit(finalImage->GetResource(), 0, 0, mRenderW, mRenderH,/gr_blit(finalImage->GetResource(), 0, 0, finalImage->GetWidth(), finalImage->GetHeight(),/g' bootable/recovery/gui/battery.cpp
 python3 "$here/port.py"
 python3 "$here/roundtrip.py" system/tools/mkbootimg/mkbootimg.py
 tree=device/vivo/PD2339
 mkdir -p "$tree/stock"
 rsync -rt "$here/$tree/" "$tree/"
-sed -i 's/\r$//' "$tree/recovery/root/init.recovery.mt6989.rc" \
+sed -i 's/\r$//' "$tree/vendorsetup.sh" \
+    "$tree/recovery.fstab" \
+    "$tree/recovery/root/system/etc/twrp.flags" \
+    "$tree/recovery/root/init.recovery.mt6989.rc" \
     "$tree/recovery/root/init.recovery.touch.rc" \
     "$tree/recovery/root/system/etc/init/vtsthp.rc" \
     "$tree/recovery/root/system/bin/prepdecrypt.sh"

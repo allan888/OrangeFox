@@ -15,6 +15,11 @@
    - 真机冷启已验证元数据解密挂载 `/data`（F2FS）、锁屏图案解密主用户与 `/data/media/0`。
 3. **正常重启回系统**：
    - `recovery.fstab` 采用标准 AOSP fstab v2 格式并包含 `/misc`，确保退出 Recovery / 重启系统时正确清除 `/misc` 中的 `boot-recovery` BCB 标记。
+4. **中文界面与状态栏显示修复**：
+   - 启用 `TW_EXTRA_LANGUAGES := true`、`TW_DEFAULT_LANGUAGE := zh_CN` 与 `FOX_USE_MISANS_FONTS=1`（默认简体中文 + MiSans 字体，支持繁中/英文切换）。
+   - 将 `OF_SCREEN_H` 调整为 `2400`（适配 1260×2800 屏幕等比 1.1667x 缩放）、补齐状态栏安全边距，启用 `TW_USE_LEGACY_BATTERY_SERVICES := true`，并修复 `bootable/recovery/gui/battery.cpp` 中 `gr_blit` 宽高不匹配导致右上角电池图标撕裂/破碎的问题。
+5. **完整分区备份支持（`twrp.flags`）**：
+   - 补全 `system/etc/twrp.flags`，支持在备份页面勾选 `persist`、`persist_image`、联发科基带/IMEI 分区（`nvram`、`nvdata`、`nvcfg`、`protect1`/`protect2`、`proinfo`）、`modem`、`tee`、`boot`、`init_boot`、`vendor_boot`、`dtbo`、`vbmeta`、`logo`、`seccfg` 等，并在解密完成后自动卸载 `/mnt/vendor/persist` 以便随时备份 `persist`。
 
 ## 仓库结构
 

@@ -76,7 +76,8 @@ def verify(buf):
         check(payload.get(name), name)
     for name in (*blobs, 'vendor/lib64/vts-runtime/libc++.so',
                  'init.recovery.mt6989.rc', 'init.recovery.touch.rc',
-                 'system/etc/init/vtsthp.rc', 'system/bin/prepdecrypt.sh',
+                 'system/etc/init/vtsthp.rc', 'system/etc/twrp.flags',
+                 'system/bin/prepdecrypt.sh',
                  'vendor/etc/vintf/manifest.xml',
                  'vendor/etc/vintf/manifest/android.hardware.security.keymint-service.trustonic.xml',
                  'vendor/etc/vintf/manifest/android.hardware.gatekeeper-service.trustonic.xml',

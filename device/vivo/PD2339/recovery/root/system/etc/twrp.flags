@@ -1,0 +1,28 @@
+# PD2339 (iQOO Neo9 Pro / MT6989) TWRP/OrangeFox backup & flash partition flags
+# Mount point    FS      Device                            Flags
+
+# Core boot & firmware partitions (A/B)
+/boot            emmc    /dev/block/by-name/boot           flags=display="Boot";slotselect;backup=1;flashimg=1
+/init_boot       emmc    /dev/block/by-name/init_boot      flags=display="Init Boot";slotselect;backup=1;flashimg=1
+/vendor_boot     emmc    /dev/block/by-name/vendor_boot    flags=display="Vendor Boot (Recovery)";slotselect;backup=1;flashimg=1
+/dtbo            emmc    /dev/block/by-name/dtbo           flags=display="DTBO";slotselect;backup=1;flashimg=1
+/vbmeta          emmc    /dev/block/by-name/vbmeta         flags=display="VBMeta";slotselect;backup=1;flashimg=1
+/vbmeta_system   emmc    /dev/block/by-name/vbmeta_system  flags=display="VBMeta System";slotselect;backup=1;flashimg=1
+/vbmeta_vendor   emmc    /dev/block/by-name/vbmeta_vendor  flags=display="VBMeta Vendor";slotselect;backup=1;flashimg=1
+/logo            emmc    /dev/block/by-name/logo           flags=display="Logo";slotselect;backup=1;flashimg=1
+/modem           emmc    /dev/block/by-name/modem          flags=display="Modem (Baseband)";slotselect;backup=1;flashimg=1
+/tee             emmc    /dev/block/by-name/tee            flags=display="TEE";slotselect;backup=1
+
+# Persist & MediaTek EFS/IMEI/Calibration partitions (MTK equivalents of Qualcomm EFS)
+/persist         ext4    /dev/block/by-name/persist        flags=display="Persist";backup=1
+/persist_image   emmc    /dev/block/by-name/persist        flags=display="Persist Image";backup=1;flashimg=1
+/nvram           emmc    /dev/block/by-name/nvram          flags=display="NVRAM (IMEI/EFS)";backup=1;flashimg=1
+/nvdata          ext4    /dev/block/by-name/nvdata         flags=display="NVDATA (IMEI/EFS)";backup=1
+/nvcfg           ext4    /dev/block/by-name/nvcfg          flags=display="NVCFG";backup=1
+/protect_f       ext4    /dev/block/by-name/protect1       flags=display="Protect_F (EFS)";backup=1
+/protect_s       ext4    /dev/block/by-name/protect2       flags=display="Protect_S (EFS)";backup=1
+/proinfo         emmc    /dev/block/by-name/proinfo        flags=display="Proinfo";backup=1
+/seccfg          emmc    /dev/block/by-name/seccfg         flags=display="Seccfg";backup=1
+
+# Removable USB OTG storage
+/usb_otg         auto    /dev/block/sdg1  /dev/block/sdg   flags=display="USB-OTG";storage;wipeingui;removable
